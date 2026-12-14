@@ -1,0 +1,9 @@
+skywatch.db
+SkyWatch.ino
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.pem
+*.key
