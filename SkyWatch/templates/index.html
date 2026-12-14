@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyWatch - Weather Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: white;
+        }
+
+        header {
+            background: #172338;
+            padding: 25px;
+            text-align: center;
+        }
+
+        header h1 {
+            color: #38bdf8;
+            font-size: 36px;
+            margin: 0;
+        }
+
+        header p {
+            color: #aab7c8;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .status {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .status span {
+            color: #facc15;
+        }
+
+        .cards {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            flex: 1;
+            min-width: 220px;
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .card h2 {
+            color: #38bdf8;
+        }
+
+        .value {
+            font-size: 38px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .history {
+            background: #1e293b;
+            margin-top: 25px;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .history h2 {
+            color: #38bdf8;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>SkyWatch</h1>
+    <p>Your Personal Weather Monitoring System</p>
+</header>
+
+<div class="container">
+
+    <div class="status">
+        ESP32 Connection:
+        <span id="connection">Waiting for connection...</span>
+
+        <p>
+            Last Update:
+            <span id="lastUpdate">Waiting...</span>
+        </p>
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+            <h2>Temperature</h2>
+            <div class="value" id="temperature">-- °C</div>
+            <p>Live Temperature</p>
+        </div>
+
+        <div class="card">
+            <h2>Humidity</h2>
+            <div class="value" id="humidity">-- %</div>
+            <p>Live Humidity</p>
+        </div>
+
+    </div>
+
+    <div class="history">
+        <h2>Temperature History</h2>
+        <div class="chart-container">
+            <canvas id="temperatureChart"></canvas>
+        </div>
+    </div>
+
+    <div class="history">
+        <h2>Humidity History</h2>
+        <div class="chart-container">
+            <canvas id="humidityChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    SkyWatch IoT Weather Station | Powered by ESP32
+</footer>
+
+<script>
+    const labels = [];
+    const temperatureData = [];
+    const humidityData = [];
+    const pointTimes = [];
+
+    const MAX_POINTS = 600;
+    const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+
+    let lastTimestamp = null;
+
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        scales: {
+            x: {
+                ticks: {
+                    color: "#ffffff",
+                    maxTicksLimit: 12
+                },
+                grid: {
+                    color: "#334155"
+                }
+            },
+            y: {
+                ticks: {
+                    color: "#ffffff"
+                },
+                grid: {
+                    color: "#334155"
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                labels: {
+                    color: "#ffffff"
+                }
+            }
+        }
+    };
+
+    const temperatureChart = new Chart(
+        document.getElementById("temperatureChart"),
+        {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Temperature (°C)",
+                    data: temperatureData,
+                    borderColor: "#38bdf8",
+                    backgroundColor: "rgba(56,189,248,0.15)",
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: chartOptions
+        }
+    );
+
+    const humidityChart = new Chart(
+        document.getElementById("humidityChart"),
+        {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Humidity (%)",
+                    data: humidityData,
+                    borderColor: "#facc15",
+                    backgroundColor: "rgba(250,204,21,0.15)",
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: chartOptions
+        }
+    );
+
+    function addReading(reading) {
+        const timestamp = new Date(reading.timestamp);
+        const time = timestamp.toLocaleTimeString();
+
+        labels.push(time);
+        temperatureData.push(Number(reading.temperature));
+        humidityData.push(Number(reading.humidity));
+        pointTimes.push(timestamp.getTime());
+    }
+
+    function pruneOldReadings() {
+        const cutoff = Date.now() - TWENTY_FOUR_HOURS;
+
+        while (pointTimes.length > 0 && pointTimes[0] < cutoff) {
+            labels.shift();
+            temperatureData.shift();
+            humidityData.shift();
+            pointTimes.shift();
+        }
+    }
+
+    function drawCharts() {
+        temperatureChart.update();
+        humidityChart.update();
+    }
+
+    async function loadHistory() {
+        try {
+            const response = await fetch("/history", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not load history");
+            }
+
+            const history = await response.json();
+
+            labels.length = 0;
+            temperatureData.length = 0;
+            humidityData.length = 0;
+            pointTimes.length = 0;
+
+            // Keep at most 600 evenly spaced historical points.
+            const step = Math.max(
+                1,
+                Math.ceil(history.length / MAX_POINTS)
+            );
+
+            for (let i = 0; i < history.length; i += step) {
+                addReading(history[i]);
+            }
+
+            // Always include the newest historical reading.
+            if (history.length > 0) {
+                const lastReading = history[history.length - 1];
+
+                if (
+                    pointTimes.length === 0 ||
+                    pointTimes[pointTimes.length - 1] !==
+                        new Date(lastReading.timestamp).getTime()
+                ) {
+                    addReading(lastReading);
+                }
+
+                lastTimestamp = lastReading.timestamp;
+            }
+
+            pruneOldReadings();
+            drawCharts();
+
+            console.log("24-hour history loaded:", history.length);
+        } catch (error) {
+            console.error("History loading error:", error);
+        }
+    }
+
+    async function updateDashboard() {
+        try {
+            const response = await fetch("/data", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not load sensor data");
+            }
+
+            const data = await response.json();
+
+            if (
+                data.temperature !== null &&
+                data.temperature !== undefined &&
+                data.humidity !== null &&
+                data.humidity !== undefined
+            ) {
+                const temperature = Number(data.temperature);
+                const humidity = Number(data.humidity);
+
+                if (
+                    Number.isFinite(temperature) &&
+                    Number.isFinite(humidity)
+                ) {
+                    document.getElementById("temperature").textContent =
+                        temperature + " °C";
+
+                    document.getElementById("humidity").textContent =
+                        humidity + " %";
+
+                    const timestamp = data.last_update;
+
+                    document.getElementById("lastUpdate").textContent =
+                        timestamp
+                            ? new Date(timestamp).toLocaleTimeString()
+                            : "Unknown";
+
+                    // Add only genuinely new sensor readings.
+                    if (timestamp && timestamp !== lastTimestamp) {
+                        addReading({
+                            temperature: temperature,
+                            humidity: humidity,
+                            timestamp: timestamp
+                        });
+
+                        lastTimestamp = timestamp;
+
+                        pruneOldReadings();
+
+                        // Limit chart size for smooth performance.
+                        while (labels.length > MAX_POINTS) {
+                            labels.shift();
+                            temperatureData.shift();
+                            humidityData.shift();
+                            pointTimes.shift();
+                        }
+
+                        drawCharts();
+                    }
+                }
+            }
+
+            document.getElementById("connection").textContent =
+                "Connected to SkyWatch";
+
+        } catch (error) {
+            document.getElementById("connection").textContent =
+                "Connection Error";
+
+            console.error(error);
+        }
+    }
+
+    async function startDashboard() {
+        await loadHistory();
+        await updateDashboard();
+
+        setInterval(updateDashboard, 2000);
+    }
+
+    startDashboard();
+</script>

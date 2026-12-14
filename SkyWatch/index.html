@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SkyWatch - Weather Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: white;
+        }
+
+        header {
+            background: #172338;
+            padding: 25px;
+            text-align: center;
+        }
+
+        header h1 {
+            color: #38bdf8;
+            font-size: 36px;
+            margin: 0;
+        }
+
+        header p {
+            color: #aab7c8;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .status {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .status span {
+            color: #facc15;
+        }
+
+        .cards {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            flex: 1;
+            min-width: 220px;
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .card h2 {
+            color: #38bdf8;
+        }
+
+        .value {
+            font-size: 38px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .history {
+            background: #1e293b;
+            margin-top: 25px;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .history h2 {
+            color: #38bdf8;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #94a3b8;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+        <h1>SkyWatch</h1>
+        <p>Your Personal Weather Monitoring System</p>
+    </header>
+
+    <div class="container">
+
+        <div class="status">
+            ESP32 Connection:
+            <span>Waiting for connection...</span>
+        </div>
+
+        <div class="cards">
+
+            <div class="card">
+                <h2>🌡️ Temperature</h2>
+
+                <div class="value">-- °C</div>
+
+                <p>Live Temperature</p>
+            </div>
+
+            <div class="card">
+                <h2>Humidity</h2>
+
+                <div class="value">-- %</div>
+
+                <p>Live Humidity</p>
+            </div>
+
+        </div>
+
+        <div class="history">
+
+            <h2>Temperature History</h2>
+
+            <p>Temperature graph will appear here.</p>
+
+        </div>
+
+        <div class="history">
+
+            <h2>Humidity History</h2>
+
+            <p>Humidity graph will appear here.</p>
+
+        </div>
+
+    </div>
+
+    <footer>
+        SkyWatch IoT Weather Station | Powered by ESP32
+    </footer>
+
+</body>
+
+</html>
